@@ -1,0 +1,78 @@
+import { describe, expect, it, vi } from "vitest";
+import { extractWorkload, parseAnthropicBody, TOOL_NAME } from "@/lib/intake/extract";
+import { IntakeResultSchema } from "@/lib/intake/schema";
+import { buildSystemPrompt } from "@/lib/intake/prompt";
+import { MODEL_IDS } from "@/lib/catalog";
+
+const inferred = { modelId: true, requestsPerMonth: false, avgInputTokens: true, avgOutputTokens: true, task: false, quality: true, repeatedPrefixShare: true, batchableShare: false };
+const goodLine = {
+  label: "Support bot",
+  modelId: "gpt-4o",
+  requestsPerMonth: 40000,
+  avgInputTokens: 3000,
+  avgOutputTokens: 400,
+  task: "chat",
+  quality: "good_enough",
+  repeatedPrefixShare: 0.6,
+  batchableShare: 0,
+  inferred,
+};
+const good = { lines: [goodLine], notes: "Assumed 3k input tokens." };
+const body = (input: unknown) => ({ content: [{ type: "tool_use", name: TOOL_NAME, input }], usage: { input_tokens: 900, output_tokens: 200 } });
+const okFetch = (b: unknown) => vi.fn(async () => new Response(JSON.stringify(b), { status: 200 })) as unknown as typeof fetch;
+
+describe("intake schema validation", () => {
+  it("accepts a well-formed extraction", () => {
+    expect(IntakeResultSchema.safeParse(good).success).toBe(true);
+  });
+
+  it("rejects a model id that is not in the catalog", () => {
+    expect(IntakeResultSchema.safeParse({ ...good, lines: [{ ...goodLine, modelId: "gpt-4-turbo-hallucinated" }] }).success).toBe(false);
+  });
+
+  it("rejects out-of-range numbers, fractional counts and shares above 1", () => {
+    for (const bad of [{ requestsPerMonth: -5 }, { avgInputTokens: 1e9 }, { requestsPerMonth: 10.5 }, { repeatedPrefixShare: 1.5 }, { task: "poetry" }]) {
+      expect(IntakeResultSchema.safeParse({ ...good, lines: [{ ...goodLine, ...bad }] }).success).toBe(false);
+    }
+  });
+
+  it("rejects missing inferred flags (every value must say whether it was guessed)", () => {
+    const { inferred: _omit, ...noFlags } = goodLine;
+    void _omit;
+    expect(IntakeResultSchema.safeParse({ ...good, lines: [noFlags] }).success).toBe(false);
+  });
+
+  it("rejects an empty or oversized line list", () => {
+    expect(IntakeResultSchema.safeParse({ ...good, lines: [] }).success).toBe(false);
+    expect(IntakeResultSchema.safeParse({ ...good, lines: Array(9).fill(goodLine) }).success).toBe(false);
+  });
+});
+
+describe("intake extraction and fallback", () => {
+  it("returns validated lines and token usage on success", async () => {
+    const out = await extractWorkload("x".repeat(20), { apiKey: "k", model: "m", fetchImpl: okFetch(body(good)) });
+    expect(out.ok).toBe(true);
+    if (out.ok) expect(out.usage).toEqual({ inputTokens: 900, outputTokens: 200 });
+  });
+
+  it("falls back (invalid) when the model returns data that fails the schema", async () => {
+    const out = await extractWorkload("x".repeat(20), { apiKey: "k", model: "m", fetchImpl: okFetch(body({ lines: [{ ...goodLine, modelId: "nope" }], notes: "" })) });
+    expect(out).toMatchObject({ ok: false, reason: "invalid" });
+  });
+
+  it("falls back (invalid) when there is no tool call at all", () => {
+    expect(parseAnthropicBody({ content: [{ type: "text", text: "Sure! Here is your JSON" }] })).toMatchObject({ ok: false, reason: "invalid" });
+  });
+
+  it("falls back (upstream) on an HTTP error and (timeout) when the call hangs", async () => {
+    const err = vi.fn(async () => new Response("boom", { status: 500 })) as unknown as typeof fetch;
+    expect(await extractWorkload("x".repeat(20), { apiKey: "k", model: "m", fetchImpl: err })).toMatchObject({ ok: false, reason: "upstream" });
+    const hang = vi.fn((_u: unknown, init?: RequestInit) => new Promise<Response>((_res, rej) => init?.signal?.addEventListener("abort", () => rej(Object.assign(new Error("aborted"), { name: "AbortError" }))))) as unknown as typeof fetch;
+    expect(await extractWorkload("x".repeat(20), { apiKey: "k", model: "m", fetchImpl: hang, timeoutMs: 20 })).toMatchObject({ ok: false, reason: "timeout" });
+  });
+
+  it("lists every catalog model id in the system prompt so the LLM cannot invent one", () => {
+    const p = buildSystemPrompt();
+    for (const id of MODEL_IDS) expect(p).toContain(id);
+  });
+});
