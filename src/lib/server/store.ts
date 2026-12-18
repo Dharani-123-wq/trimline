@@ -63,12 +63,13 @@ class SupabaseStore implements Store {
     private key: string,
   ) {}
 
-    private headers(extra?: Record<string, string>): Record<string, string> {
+  private headers(extra?: Record<string, string>): Record<string, string> {
     const h: Record<string, string> = { apikey: this.key, "content-type": "application/json", ...extra };
     // Legacy service_role keys are JWTs and need a Bearer header; new sb_secret_ keys must not send one.
     if (this.key.startsWith("eyJ")) h.authorization = `Bearer ${this.key}`;
     return h;
   }
+
   private async rest(path: string, init: RequestInit) {
     const res = await fetch(`${this.url}/rest/v1/${path}`, { ...init, cache: "no-store" });
     if (!res.ok) throw new Error(`Supabase ${path} failed: ${res.status}`);

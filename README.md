@@ -2,7 +2,7 @@
 
 Trimline is a free web app by Meterline (a fictional company created for this assignment). A visitor describes their LLM workload, in a form or in plain English, and gets an instant cost breakdown: what they spend today, which cheaper models meet their quality bar, which pricing levers (caching, batch, routing) they are missing, and a shareable report with its own URL and link preview. It is for engineers and founders whose API bill has grown, and it doubles as a lead-generation asset for Meterline's committed-capacity business.
 
-**Live demo:** `<ADD YOUR DEPLOYED URL HERE>` (deploy steps below) · **Demo video:** `<ADD YOUR VIDEO LINK HERE>`
+**Live demo:** https://trimline-zeta.vercel.app (deploy steps below) · **Demo video:** `<ADD YOUR VIDEO LINK HERE>`
 
 ## Screenshots
 

@@ -22,6 +22,21 @@ Method: each official page was fetched or searched on **${checked}**. Where my t
 - **DeepSeek** charges 2x during peak hours (Mon-Fri 01:00-04:00 and 06:00-10:00 UTC). Listed prices below are off-peak; the engine multiplies by 1 + 35/168 = 1.208 to blend peak. DeepSeek has two current models, so there is no separate "mid" model; Flash is classed \`mid\`.
 - **Anthropic Haiku 5.5** is priced at 5x above 100K-token prompts; prompts are capped at 100K in the form for that reason. Claude 4.7+ tokenizers produce ~30% more tokens for the same text, which the engine does not model (token counts are assumed equal across providers).
 - **Meterline commit discount**: 20% flat, an assumption given in the assignment brief, not a real price.
+
+## Spot-check log (2026-12-18)
+
+A second pass, one day after the first, re-fetched official pages and compared them with the catalog. Every figure below matched; nothing was changed.
+
+| Model | Checked against | Result |
+|---|---|---|
+| Claude Haiku 5.5 ($0.10 / $0.50, cache read $0.01, 5m write $0.125) | platform.claude.com pricing page | Match. Page also shows batch at 50% and a 5x tier above 100K tokens (already capped in the form). |
+| Claude Sonnet 5.5, Opus 5.5 | same page | Match ($2/$10 and $4/$20). |
+| GPT-4o ($2.50 in, $1.25 cached, $10 out) | developers.openai.com pricing, via search-result copy (direct fetch was blocked) | Match. |
+| Mistral Small 4 ($0.15 / $0.60), Ministral 3 3B ($0.10 / $0.10) | docs.mistral.ai/models/pricing | Match. |
+| DeepSeek V4.1 Flash (off-peak $0.15 in, $0.003 cache hit, $0.60 out) | api-docs.deepseek.com pricing | Match. Peak is exactly 2x, as modelled. |
+| Gemini 3.1 Flash-Lite ($0.25 / $1.50, cache read $0.025, storage $1.00 per M tokens per hour) | ai.google.dev pricing | Match. |
+
+Not re-checked in this pass: the Groq rows and the Groq batch/cache rules flagged above. Those are still open.
 `;
 
 for (const prov of PROVIDERS) {

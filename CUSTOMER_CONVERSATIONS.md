@@ -6,6 +6,7 @@
 
 - Message 15 people you can reach who pay for an LLM API: classmates or alumni at startups, people in AI engineering Discords and Slack groups, founders on X who post about building with LLMs. Offer 10 minutes and the report as a thank-you.
 - Don't pitch. Ask about the last time they looked at their bill.
+- Ready-to-send message drafts are in `docs/OUTREACH_DRAFTS.md`.
 
 ## Questions that work
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { dailyCapUsd, worstCaseCallUsd } from "@/lib/server/spend";
-import { isReportId, newReportId, readJson } from "@/lib/server/guard";
+import { checkLimit, isReportId, newReportId, readJson } from "@/lib/server/guard";
+import type { Store } from "@/lib/server/store";
 import { WorkloadSchema } from "@/lib/schema";
 import { line } from "./helpers";
 
@@ -17,6 +18,19 @@ describe("cost safety", () => {
     const perCall = worstCaseCallUsd(1200, 1200);
     expect(perCall).toBeLessThan(0.002);
     expect(5 / perCall).toBeGreaterThan(1000);
+  });
+});
+
+describe("rate limiter", () => {
+  const storeWith = (rateLimit: Store["rateLimit"]) => ({ rateLimit }) as unknown as Store;
+
+  it("says 'limited' when over the limit but 'unavailable' when the database is down", async () => {
+    expect(await checkLimit(storeWith(async () => true), "report", "k", 30)).toBe("ok");
+    expect(await checkLimit(storeWith(async () => false), "report", "k", 30)).toBe("limited");
+    const down = storeWith(async () => {
+      throw new Error("db down");
+    });
+    expect(await checkLimit(down, "report", "k", 30)).toBe("unavailable");
   });
 });
 

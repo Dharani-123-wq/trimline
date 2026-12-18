@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { buildReport } from "@/lib/engine/optimize";
 import { WorkloadSchema } from "@/lib/schema";
-import { allow, clientKey, LIMITS, newReportId, readJson } from "@/lib/server/guard";
+import { checkLimit, UNAVAILABLE_MESSAGE, clientKey, LIMITS, newReportId, readJson } from "@/lib/server/guard";
 import { getStore } from "@/lib/server/store";
 
 export const runtime = "nodejs";
@@ -18,7 +18,9 @@ export async function POST(req: Request) {
   }
 
   const store = getStore();
-  if (!(await allow(store, "report", clientKey(req.headers), LIMITS.reportPerHour))) {
+  const gate = await checkLimit(store, "report", clientKey(req.headers), LIMITS.reportPerHour);
+  if (gate === "unavailable") return NextResponse.json({ ok: false, message: UNAVAILABLE_MESSAGE }, { status: 503 });
+  if (gate === "limited") {
     return NextResponse.json({ ok: false, message: "Too many reports from this network. Try again in an hour." }, { status: 429 });
   }
 

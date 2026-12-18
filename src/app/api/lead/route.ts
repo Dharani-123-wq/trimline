@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { SPEND_BANDS } from "@/lib/schema";
 import { sendAlertConfirmation, sendReportEmail } from "@/lib/server/email";
-import { allow, clientKey, isReportId, LIMITS, readJson } from "@/lib/server/guard";
+import { checkLimit, clientKey, UNAVAILABLE_MESSAGE, isReportId, LIMITS, readJson } from "@/lib/server/guard";
 import { getStore } from "@/lib/server/store";
 
 export const runtime = "nodejs";
@@ -30,9 +30,12 @@ export async function POST(req: Request) {
   const store = getStore();
   const ip = clientKey(req.headers);
   const emailKey = createHash("sha256").update(b.email).digest("hex").slice(0, 24);
-  const okIp = await allow(store, "lead", ip, LIMITS.leadPerHour);
-  const okEmail = await allow(store, "lead-email", emailKey, 3); // stops mail-bombing one address
-  if (!okIp || !okEmail) {
+  const gateIp = await checkLimit(store, "lead", ip, LIMITS.leadPerHour);
+  const gateEmail = await checkLimit(store, "lead-email", emailKey, 3); // stops mail-bombing one address
+  if (gateIp === "unavailable" || gateEmail === "unavailable") {
+    return NextResponse.json({ ok: false, message: UNAVAILABLE_MESSAGE }, { status: 503 });
+  }
+  if (gateIp !== "ok" || gateEmail !== "ok") {
     return NextResponse.json({ ok: false, message: "Too many requests. Please try again later." }, { status: 429 });
   }
 

@@ -27,14 +27,23 @@ export const LIMITS = {
   leadPerHour: 5,
 } as const;
 
-export async function allow(store: Store, bucket: string, ipKey: string, limit: number): Promise<boolean> {
+export type LimitResult = "ok" | "limited" | "unavailable";
+
+/** Distinguishes "you are over the limit" from "the limiter itself is down" so users get an honest message. */
+export async function checkLimit(store: Store, bucket: string, ipKey: string, limit: number): Promise<LimitResult> {
   try {
-    return await store.rateLimit(`${bucket}:${ipKey}`, limit, 3600);
+    return (await store.rateLimit(`${bucket}:${ipKey}`, limit, 3600)) ? "ok" : "limited";
   } catch {
     // If the limiter itself is down, fail closed for anything that costs money or sends mail.
-    return false;
+    return "unavailable";
   }
 }
+
+export async function allow(store: Store, bucket: string, ipKey: string, limit: number): Promise<boolean> {
+  return (await checkLimit(store, bucket, ipKey, limit)) === "ok";
+}
+
+export const UNAVAILABLE_MESSAGE = "The service is temporarily unavailable. Please try again in a few minutes.";
 
 /** Reject oversized JSON bodies before parsing them. */
 export async function readJson(req: Request, maxBytes: number): Promise<unknown | null> {
