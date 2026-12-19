@@ -3,7 +3,8 @@
 The only LLM call in the product is **plain-English intake**: free text in, structured workload lines out. Cost maths and recommendations never touch an LLM.
 
 - Model: `claude-haiku-5-5` (env `INTAKE_MODEL`), chosen because extraction is a small-model job and it keeps the worst-case cost of a call under $0.002.
-- Call shape: Anthropic Messages API, `temperature: 0`, `max_tokens: 1200`, **forced tool call** (`tool_choice` = `submit_workload`) so the reply is arguments for a JSON schema, not prose.
+- Gemini option: `gemini-3.1-flash-lite` via generateContent in JSON mode (`responseMimeType: application/json`), same prompt, with the JSON Schema appended to the system text. Added so the feature can run on a free key. It is only tested with mocked responses until someone runs it against the real API, and its output goes through the same Zod validation as the Anthropic path.
+- Call shape (Anthropic path): Anthropic Messages API, `temperature: 0`, `max_tokens: 1200`, **forced tool call** (`tool_choice` = `submit_workload`) so the reply is arguments for a JSON schema, not prose.
 - Validation: the tool arguments are parsed with Zod (`src/lib/intake/schema.ts`). Anything that fails is discarded and the UI falls back to the manual form with a message. We do not "repair" model output.
 - Timeout 12 s. Description capped at 1,200 characters. Budget reserved before the call (see ARCHITECTURE.md).
 
@@ -253,4 +254,4 @@ Workload description (untrusted text between the tags):
 
 ## Honest status
 
-This prompt has been unit-tested against mocked model responses (valid, invalid model id, out-of-range numbers, missing flags, no tool call, HTTP error, timeout; see TESTS.md) but **had not been run against the live API when this file was written**, because no API key was available in the build environment. Before submitting, run it live on at least 10 varied descriptions, and record any input that breaks it, with the fix, in this file and in RETRO.md question 3.
+This prompt has been unit-tested against mocked model responses (valid, invalid model id, out-of-range numbers, missing flags, no tool call, HTTP error, timeout; see TESTS.md) but **had not been run against the live API when this file was written**, because no API key was available in the build environment. This applies to both the Anthropic path and the Gemini path. Before submitting, run it live on at least 10 varied descriptions, and record any input that breaks it, with the fix, in this file and in RETRO.md question 3.

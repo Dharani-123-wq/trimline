@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { extractWorkload, parseAnthropicBody, TOOL_NAME } from "@/lib/intake/extract";
+import { extractWorkload, parseAnthropicBody, parseGeminiBody, resolveProvider, TOOL_NAME } from "@/lib/intake/extract";
 import { IntakeResultSchema } from "@/lib/intake/schema";
 import { buildSystemPrompt } from "@/lib/intake/prompt";
 import { MODEL_IDS } from "@/lib/catalog";
@@ -74,5 +74,56 @@ describe("intake extraction and fallback", () => {
   it("lists every catalog model id in the system prompt so the LLM cannot invent one", () => {
     const p = buildSystemPrompt();
     for (const id of MODEL_IDS) expect(p).toContain(id);
+  });
+});
+
+describe("Gemini provider (free-tier option)", () => {
+  const geminiBody = (text: string) => ({
+    candidates: [{ content: { parts: [{ text }] } }],
+    usageMetadata: { promptTokenCount: 1100, candidatesTokenCount: 250 },
+  });
+  const gem = { apiKey: "k", model: "gemini-3.1-flash-lite", provider: "gemini" as const };
+
+  it("accepts valid JSON text, validates it, and reports usage", async () => {
+    const out = await extractWorkload("x".repeat(20), { ...gem, fetchImpl: okFetch(geminiBody(JSON.stringify(good))) });
+    expect(out.ok).toBe(true);
+    if (out.ok) expect(out.usage).toEqual({ inputTokens: 1100, outputTokens: 250 });
+  });
+
+  it("sends the key in a header, never in the URL, and asks for JSON", async () => {
+    const f = okFetch(geminiBody(JSON.stringify(good)));
+    await extractWorkload("x".repeat(20), { ...gem, fetchImpl: f });
+    const [url, init] = (f as unknown as ReturnType<typeof vi.fn>).mock.calls[0] as [string, RequestInit];
+    expect(url).toContain("/models/gemini-3.1-flash-lite:generateContent");
+    expect(url).not.toContain("key=");
+    expect((init.headers as Record<string, string>)["x-goog-api-key"]).toBe("k");
+    expect(JSON.parse(init.body as string).generationConfig.responseMimeType).toBe("application/json");
+  });
+
+  it("discards output that is not JSON, fails the schema, or is empty", () => {
+    expect(parseGeminiBody(geminiBody("Sure! Here you go"))).toMatchObject({ ok: false, reason: "invalid" });
+    expect(parseGeminiBody(geminiBody(JSON.stringify({ lines: [{ ...goodLine, modelId: "made-up" }], notes: "" })))).toMatchObject({ ok: false, reason: "invalid" });
+    expect(parseGeminiBody({ candidates: [] })).toMatchObject({ ok: false, reason: "invalid" });
+  });
+
+  it("ignores thinking parts and joins split text parts", () => {
+    const text = JSON.stringify(good);
+    const body = { candidates: [{ content: { parts: [{ text: "reasoning...", thought: true }, { text: text.slice(0, 10) }, { text: text.slice(10) }] } }] };
+    expect(parseGeminiBody(body).ok).toBe(true);
+  });
+
+  it("falls back (upstream) on a 429 from the free tier", async () => {
+    const limited = vi.fn(async () => new Response("quota", { status: 429 })) as unknown as typeof fetch;
+    expect(await extractWorkload("x".repeat(20), { ...gem, fetchImpl: limited })).toMatchObject({ ok: false, reason: "upstream" });
+  });
+});
+
+describe("provider selection", () => {
+  it("is off with no keys, prefers Anthropic when both exist, and honours INTAKE_PROVIDER", () => {
+    expect(resolveProvider({})).toBeNull();
+    expect(resolveProvider({ GEMINI_API_KEY: "g" })).toMatchObject({ provider: "gemini", model: "gemini-3.1-flash-lite" });
+    expect(resolveProvider({ ANTHROPIC_API_KEY: "a", GEMINI_API_KEY: "g" })).toMatchObject({ provider: "anthropic", model: "claude-haiku-5-5" });
+    expect(resolveProvider({ ANTHROPIC_API_KEY: "a", GEMINI_API_KEY: "g", INTAKE_PROVIDER: "gemini" })).toMatchObject({ provider: "gemini" });
+    expect(resolveProvider({ GEMINI_API_KEY: "g", INTAKE_PROVIDER: "anthropic" })).toBeNull();
   });
 });

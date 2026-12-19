@@ -20,15 +20,40 @@ export const INTAKE_MAX_OUTPUT_TOKENS = 1200;
 export const INTAKE_TIMEOUT_MS = 12_000;
 export const TOOL_NAME = "submit_workload";
 
+export type IntakeProvider = "anthropic" | "gemini";
+
+export const DEFAULT_MODELS: Record<IntakeProvider, string> = {
+  anthropic: "claude-haiku-5-5",
+  gemini: "gemini-3.1-flash-lite",
+};
+
 interface ExtractDeps {
   apiKey: string;
   model: string;
+  /** Defaults to "anthropic". */
+  provider?: IntakeProvider;
   fetchImpl?: typeof fetch;
   timeoutMs?: number;
 }
 
-/** Calls the Anthropic Messages API with a forced tool call, then validates the arguments in code. */
+/** Picks the provider from env: an explicit INTAKE_PROVIDER wins, otherwise whichever key is set (Anthropic first). */
+export function resolveProvider(env: Record<string, string | undefined>): { provider: IntakeProvider; apiKey: string; model: string } | null {
+  const forced = env.INTAKE_PROVIDER;
+  const order: IntakeProvider[] = forced === "gemini" ? ["gemini"] : forced === "anthropic" ? ["anthropic"] : ["anthropic", "gemini"];
+  for (const provider of order) {
+    const apiKey = provider === "anthropic" ? env.ANTHROPIC_API_KEY : env.GEMINI_API_KEY;
+    if (apiKey) return { provider, apiKey, model: env.INTAKE_MODEL || DEFAULT_MODELS[provider] };
+  }
+  return null;
+}
+
+/** Calls the configured provider, then validates the output in code. Anything that fails validation is discarded. */
 export async function extractWorkload(description: string, deps: ExtractDeps): Promise<ExtractOutcome> {
+  return deps.provider === "gemini" ? extractWithGemini(description, deps) : extractWithAnthropic(description, deps);
+}
+
+/** Anthropic Messages API with a forced tool call. */
+async function extractWithAnthropic(description: string, deps: ExtractDeps): Promise<ExtractOutcome> {
   const doFetch = deps.fetchImpl ?? fetch;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), deps.timeoutMs ?? INTAKE_TIMEOUT_MS);
@@ -92,5 +117,75 @@ export function parseAnthropicBody(body: unknown): ExtractOutcome {
     ok: true,
     result: parsed.data,
     usage: { inputTokens: b?.usage?.input_tokens ?? 0, outputTokens: b?.usage?.output_tokens ?? 0 },
+  };
+}
+
+
+const GEMINI_MAX_OUTPUT_TOKENS = 4000; // Gemini 3 models can spend output tokens on thinking, so leave headroom.
+
+/** Gemini generateContent in JSON mode. The schema is given in the prompt and enforced by Zod afterwards. */
+async function extractWithGemini(description: string, deps: ExtractDeps): Promise<ExtractOutcome> {
+  const doFetch = deps.fetchImpl ?? fetch;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), deps.timeoutMs ?? INTAKE_TIMEOUT_MS);
+  const system = `${buildSystemPrompt()}\n\nReply with one JSON object only, no markdown, matching this JSON Schema exactly:\n${JSON.stringify(intakeJsonSchema())}`;
+
+  let res: Response;
+  try {
+    res = await doFetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(deps.model)}:generateContent`, {
+      method: "POST",
+      signal: controller.signal,
+      headers: { "content-type": "application/json", "x-goog-api-key": deps.apiKey },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: system }] },
+        contents: [{ role: "user", parts: [{ text: buildUserMessage(description) }] }],
+        generationConfig: { temperature: 0, maxOutputTokens: GEMINI_MAX_OUTPUT_TOKENS, responseMimeType: "application/json" },
+      }),
+    });
+  } catch (err) {
+    const aborted = err instanceof Error && err.name === "AbortError";
+    return { ok: false, reason: aborted ? "timeout" : "upstream", message: FALLBACK_MESSAGES[aborted ? "timeout" : "upstream"] };
+  } finally {
+    clearTimeout(timer);
+  }
+
+  if (!res.ok) return { ok: false, reason: "upstream", message: FALLBACK_MESSAGES.upstream };
+
+  let body: unknown;
+  try {
+    body = await res.json();
+  } catch {
+    return { ok: false, reason: "invalid", message: FALLBACK_MESSAGES.invalid };
+  }
+  return parseGeminiBody(body);
+}
+
+interface GeminiBody {
+  candidates?: Array<{ content?: { parts?: Array<{ text?: string; thought?: boolean }> } }>;
+  usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number };
+}
+
+export function parseGeminiBody(body: unknown): ExtractOutcome {
+  const b = body as GeminiBody | null;
+  const parts = b?.candidates?.[0]?.content?.parts ?? [];
+  const text = parts
+    .filter((p) => typeof p?.text === "string" && !p.thought)
+    .map((p) => p.text)
+    .join("")
+    .trim();
+  if (!text) return { ok: false, reason: "invalid", message: FALLBACK_MESSAGES.invalid };
+
+  let json: unknown;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    return { ok: false, reason: "invalid", message: FALLBACK_MESSAGES.invalid };
+  }
+  const parsed = IntakeResultSchema.safeParse(json);
+  if (!parsed.success) return { ok: false, reason: "invalid", message: FALLBACK_MESSAGES.invalid };
+  return {
+    ok: true,
+    result: parsed.data,
+    usage: { inputTokens: b?.usageMetadata?.promptTokenCount ?? 0, outputTokens: b?.usageMetadata?.candidatesTokenCount ?? 0 },
   };
 }

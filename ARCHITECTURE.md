@@ -29,7 +29,7 @@ flowchart LR
 
 1. The visitor types a description. The client sends it to `/api/intake`.
 2. The server validates length (10 to 1,200 chars), checks the per-IP limit, and **reserves the worst-case cost of the call against the daily cap before calling the model**.
-3. Claude Haiku is called with a forced tool call whose input schema is generated from the Zod schema. The reply's tool arguments are validated with Zod. Valid output is returned; anything else becomes a typed fallback reason and a plain message.
+3. The configured provider is called. Anthropic Haiku gets a forced tool call whose input schema is generated from the Zod schema. Gemini (the free-tier option) is called in JSON mode with the same schema written into the prompt, because I did not verify Google's schema dialect against ours. Either way the output is validated with Zod and nothing unvalidated is ever used. Valid output is returned; anything else becomes a typed fallback reason and a plain message.
 4. The client fills the form from the result, marks every inferred value "AI guess", and waits. **No cost is calculated until the visitor presses the button.** Editing a value clears its tag.
 5. The reviewed lines go to `/api/report`. The server re-validates them (never trusting the client), runs the pure engine, stores `{inputs, result}` under a random 10-character id, and returns the id.
 6. `/r/[id]` renders from the stored snapshot, so a shared figure never changes retroactively. The Open Graph image is generated from the same snapshot.
@@ -56,7 +56,7 @@ A share of requests is "easy": chat 40%, summarisation 30%, RAG 25%, code 20%, a
 |---|---|---|
 | Max description length | 1,200 chars (client and server) | 400, manual form |
 | Max output tokens | 1,200 | n/a |
-| Model | Haiku-class, `temperature: 0` | n/a |
+| Model | Haiku-class (or Gemini Flash-Lite), `temperature: 0` | n/a |
 | Timeout | 12 s | fallback message, manual form |
 | Rate limit | 6 intake calls per IP per hour (SHA-256 of IP + salt, fixed window in Postgres) | 429 + fallback message |
 | Daily spend cap | `LLM_DAILY_CAP_USD`, default $2, **clamped to $5 in code** | 503 + fallback message; resets at 00:00 UTC |
