@@ -1,11 +1,11 @@
 # TESTS.md
 
-Run everything: `npm test` (Vitest). Full gate used by CI: `npm run check` (lint, type-check, tests). **45 tests in 4 files**, all passing at the time of writing.
+Run everything: `npm test` (Vitest). Full gate used by CI: `npm run check` (lint, type-check, tests). **49 tests in 4 files**, all passing at the time of writing.
 
 | File | Tests | What it covers |
 |---|---|---|
 | `tests/cost-engine.test.ts` | 19 | The cost engine (below) |
-| `tests/intake-validation.test.ts` | 16 | LLM output validation, fallback, Gemini option, provider choice |
+| `tests/intake-validation.test.ts` | 20 | LLM output validation, fallback, Gemini option, provider choice, vague-input rejection |
 | `tests/catalog.test.ts` | 4 | Every price and tier placement is documented |
 | `tests/api-guards.test.ts` | 6 | Spend cap, ids, body limits, input schema, limiter error vs "limited" |
 

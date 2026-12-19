@@ -1,7 +1,7 @@
 import { buildSystemPrompt, buildUserMessage } from "./prompt";
 import { IntakeResultSchema, intakeJsonSchema, type IntakeResult } from "./schema";
 
-export type FallbackReason = "disabled" | "rate_limited" | "cap_reached" | "timeout" | "upstream" | "invalid";
+export type FallbackReason = "disabled" | "rate_limited" | "cap_reached" | "timeout" | "upstream" | "invalid" | "insufficient";
 
 export type ExtractOutcome =
   | { ok: true; result: IntakeResult; usage: { inputTokens: number; outputTokens: number } }
@@ -14,7 +14,18 @@ export const FALLBACK_MESSAGES: Record<FallbackReason, string> = {
   timeout: "The AI took too long to answer. Please fill in the form below.",
   upstream: "The AI service is unavailable right now. Please fill in the form below.",
   invalid: "The AI returned something we couldn't trust, so we threw it away rather than guess. Please fill in the form below.",
+  insufficient:
+    "We couldn't find a workload in that description. Tell us which model you use and roughly how many requests a month, or fill in the form below.",
 };
+
+/**
+ * A result is only worth showing if the visitor actually told us something to anchor on: the model they use
+ * or their volume, in at least one line. Otherwise every field is a guess and we would be inventing a workload
+ * (e.g. "hello ...." would come back as a GPT-4o chat bot at 1,000 requests a month).
+ */
+export function hasStatedAnchor(result: IntakeResult): boolean {
+  return result.lines.some((l) => !l.inferred.modelId || !l.inferred.requestsPerMonth);
+}
 
 export const INTAKE_MAX_OUTPUT_TOKENS = 1200;
 export const INTAKE_TIMEOUT_MS = 12_000;
@@ -113,6 +124,7 @@ export function parseAnthropicBody(body: unknown): ExtractOutcome {
   if (!block) return { ok: false, reason: "invalid", message: FALLBACK_MESSAGES.invalid };
   const parsed = IntakeResultSchema.safeParse(block.input);
   if (!parsed.success) return { ok: false, reason: "invalid", message: FALLBACK_MESSAGES.invalid };
+  if (!hasStatedAnchor(parsed.data)) return { ok: false, reason: "insufficient", message: FALLBACK_MESSAGES.insufficient };
   return {
     ok: true,
     result: parsed.data,
@@ -183,6 +195,7 @@ export function parseGeminiBody(body: unknown): ExtractOutcome {
   }
   const parsed = IntakeResultSchema.safeParse(json);
   if (!parsed.success) return { ok: false, reason: "invalid", message: FALLBACK_MESSAGES.invalid };
+  if (!hasStatedAnchor(parsed.data)) return { ok: false, reason: "insufficient", message: FALLBACK_MESSAGES.insufficient };
   return {
     ok: true,
     result: parsed.data,

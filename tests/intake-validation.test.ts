@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { extractWorkload, parseAnthropicBody, parseGeminiBody, resolveProvider, TOOL_NAME } from "@/lib/intake/extract";
+import { extractWorkload, hasStatedAnchor, parseAnthropicBody, parseGeminiBody, resolveProvider, TOOL_NAME } from "@/lib/intake/extract";
 import { IntakeResultSchema } from "@/lib/intake/schema";
 import { buildSystemPrompt } from "@/lib/intake/prompt";
 import { MODEL_IDS } from "@/lib/catalog";
@@ -125,5 +125,32 @@ describe("provider selection", () => {
     expect(resolveProvider({ ANTHROPIC_API_KEY: "a", GEMINI_API_KEY: "g" })).toMatchObject({ provider: "anthropic", model: "claude-haiku-5-5" });
     expect(resolveProvider({ ANTHROPIC_API_KEY: "a", GEMINI_API_KEY: "g", INTAKE_PROVIDER: "gemini" })).toMatchObject({ provider: "gemini" });
     expect(resolveProvider({ GEMINI_API_KEY: "g", INTAKE_PROVIDER: "anthropic" })).toBeNull();
+  });
+});
+
+describe("vague input is rejected instead of inventing a workload", () => {
+  const allGuessed = { modelId: true, requestsPerMonth: true, avgInputTokens: true, avgOutputTokens: true, task: true, quality: true, repeatedPrefixShare: true, batchableShare: true };
+  const invented = { lines: [{ ...goodLine, label: "General chat assistant", requestsPerMonth: 1000, inferred: allGuessed }], notes: "No workload described." };
+
+  it("treats a result where neither model nor volume was stated as insufficient (the 'hello ....' case)", () => {
+    expect(hasStatedAnchor(IntakeResultSchema.parse(invented))).toBe(false);
+    expect(parseAnthropicBody(body(invented))).toMatchObject({ ok: false, reason: "insufficient" });
+    expect(parseGeminiBody({ candidates: [{ content: { parts: [{ text: JSON.stringify(invented) }] } }] })).toMatchObject({ ok: false, reason: "insufficient" });
+  });
+
+  it("accepts a result when the visitor stated the model or the volume", () => {
+    const statedModel = { ...goodLine, inferred: { ...allGuessed, modelId: false } };
+    const statedVolume = { ...goodLine, inferred: { ...allGuessed, requestsPerMonth: false } };
+    expect(hasStatedAnchor(IntakeResultSchema.parse({ lines: [statedModel], notes: "" }))).toBe(true);
+    expect(hasStatedAnchor(IntakeResultSchema.parse({ lines: [statedVolume], notes: "" }))).toBe(true);
+  });
+
+  it("accepts multi-line results if any one line is anchored", () => {
+    const vague = { ...goodLine, inferred: allGuessed };
+    expect(hasStatedAnchor(IntakeResultSchema.parse({ lines: [vague, goodLine], notes: "" }))).toBe(true);
+  });
+
+  it("the system prompt tells the model not to invent a workload from nothing", () => {
+    expect(buildSystemPrompt()).toContain("do not invent one");
   });
 });
