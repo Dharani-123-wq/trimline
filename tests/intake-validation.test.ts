@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { extractWorkload, hasStatedAnchor, parseAnthropicBody, parseGeminiBody, resolveProvider, TOOL_NAME } from "@/lib/intake/extract";
+import { enforceModelHonesty, extractWorkload, hasStatedAnchor, modelMentioned, parseAnthropicBody, parseGeminiBody, resolveProvider, TOOL_NAME } from "@/lib/intake/extract";
 import { IntakeResultSchema } from "@/lib/intake/schema";
 import { buildSystemPrompt } from "@/lib/intake/prompt";
 import { MODEL_IDS } from "@/lib/catalog";
@@ -152,5 +152,42 @@ describe("vague input is rejected instead of inventing a workload", () => {
 
   it("the system prompt tells the model not to invent a workload from nothing", () => {
     expect(buildSystemPrompt()).toContain("do not invent one");
+  });
+});
+
+describe("model names the visitor did not actually give are tagged as guesses", () => {
+  const stated = { ...inferred, modelId: false, requestsPerMonth: false };
+  const sonnet = { ...goodLine, modelId: "claude-sonnet-5-5", inferred: stated };
+
+  it("recognises exact mentions in several spellings", () => {
+    expect(modelMentioned("We run GPT-4o for support", "gpt-4o")).toBe(true);
+    expect(modelMentioned("we use claude sonnet 5.5 daily", "claude-sonnet-5-5")).toBe(true);
+    expect(modelMentioned("Sonnet 5.5 for review", "claude-sonnet-5-5")).toBe(true);
+    expect(modelMentioned("deepseek v4.1 flash batch jobs", "deepseek-v4-1-flash")).toBe(true);
+  });
+
+  it("does not count a bare family name as a mention (Claude Sonnet, Gemini Flash)", () => {
+    expect(modelMentioned("We use Claude Sonnet for code review", "claude-sonnet-5-5")).toBe(false);
+    expect(modelMentioned("Summarise tickets with Gemini Flash", "gemini-3-5-flash")).toBe(false);
+  });
+
+  it("forces the guess tag when the model claimed 'stated' but the text only names a family", () => {
+    const out = enforceModelHonesty(IntakeResultSchema.parse({ lines: [sonnet], notes: "" }), "We use Claude Sonnet for code review, 5000 PRs a month");
+    expect(out.lines[0]!.inferred.modelId).toBe(true);
+    expect(out.lines[0]!.inferred.requestsPerMonth).toBe(false); // unrelated fields are left alone
+  });
+
+  it("keeps the 'stated' tag when the exact model is in the text", () => {
+    const out = enforceModelHonesty(IntakeResultSchema.parse({ lines: [sonnet], notes: "" }), "We use Claude Sonnet 5.5, 5000 requests a month");
+    expect(out.lines[0]!.inferred.modelId).toBe(false);
+  });
+
+  it("applies end to end, and still rejects when nothing else was stated either", async () => {
+    const vagueVolume = { ...sonnet, inferred: { ...stated, requestsPerMonth: true } };
+    const out = await extractWorkload("We use Claude Sonnet for code review", { apiKey: "k", model: "m", fetchImpl: okFetch(body({ lines: [vagueVolume], notes: "" })) });
+    expect(out).toMatchObject({ ok: false, reason: "insufficient" });
+    const withVolume = await extractWorkload("We use Claude Sonnet for code review, 5000 PRs a month", { apiKey: "k", model: "m", fetchImpl: okFetch(body({ lines: [sonnet], notes: "" })) });
+    expect(withVolume.ok).toBe(true);
+    if (withVolume.ok) expect(withVolume.result.lines[0]!.inferred.modelId).toBe(true);
   });
 });
