@@ -34,6 +34,7 @@ export default function Methodology() {
           <li>Routing split: {Object.entries(ROUTING_QUALITY_FACTOR).map(([k, v]) => `${k} x${v}`).join(", ")}. These are assumptions, not measurements of your traffic.</li>
           <li>DeepSeek prices are blended for its peak hours (weekdays 01:00 to 04:00 and 06:00 to 10:00 UTC, double price), about +21%.</li>
           <li>Short-context prices only. Prompts are capped at 100,000 tokens.</li>
+          <li>Only price and a class-level quality tier are modelled. Response time, rate limits, data residency, security and compliance are not, so check them before switching.</li>
         </ul>
       </section>
 
@@ -64,6 +65,17 @@ export default function Methodology() {
             </tbody>
           </table>
         </div>
+      </section>
+
+      <section>
+        <h2 className="font-display text-2xl font-bold">Keeping prices current</h2>
+        <p className="mt-3 text-sm text-muted">Provider prices change often, so every number here has a date and a source you can open.</p>
+        <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm">
+          <li>The whole table was last checked against each provider&apos;s official pricing page on <strong>{PRICING_CHECKED_ON}</strong>, and every row links to the page it came from.</li>
+          <li>Prices are re-checked against those pages before each release. Each re-check, including what matched and what was not re-verified, is logged in <a className="underline underline-offset-4" href="https://github.com/Dharani-123-wq/trimline/blob/main/PRICING_SOURCES.md">PRICING_SOURCES.md</a>.</li>
+          <li>Anything we could not confirm is excluded rather than guessed, and the exclusions are listed in the same file.</li>
+          <li>If a price in a report looks out of date, check the linked page first. The date shown on every report is the last time we verified, not a promise that nothing has changed since.</li>
+        </ul>
       </section>
     </article>
   );
