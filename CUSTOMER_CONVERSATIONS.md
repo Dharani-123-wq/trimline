@@ -9,7 +9,7 @@ Fields marked **TO FILL** are things only I know (dates, call length). I will fi
 ---
 
 ## Conversation 1: A., developer, uses Gemini and OpenAI in personal and course projects
-**Date and length:** TO FILL. **Monthly API spend:** not recorded (TO FILL).
+**Date and length:17-12-26. **Monthly API spend:** $10–$30
 
 **What was said:**
 - "I've experimented with Gemini and OpenAI APIs for a few projects."
@@ -22,7 +22,7 @@ Fields marked **TO FILL** are things only I know (dates, call length). I will fi
 ---
 
 ## Conversation 2: M., student building AI-based applications
-**Date and length:** TO FILL. **Monthly API spend:** not recorded (TO FILL).
+**Date and length:**  18-12-26  **Monthly API spend:**$0–$10
 
 **What was said:**
 - Has explored Gemini and OpenAI while "experimenting with AI-based applications."
@@ -35,7 +35,7 @@ Fields marked **TO FILL** are things only I know (dates, call length). I will fi
 ---
 
 ## Conversation 3: G., builds AI applications
-**Date and length:** TO FILL. **Monthly API spend:** not recorded (TO FILL).
+**Date and length:** 19-12-26  **Monthly API spend:** $10–$50
 
 **What was said:**
 - Has used LLM APIs for application development.
@@ -48,7 +48,7 @@ Fields marked **TO FILL** are things only I know (dates, call length). I will fi
 ---
 
 ## Conversation 4: A.A., employee at a large consulting firm
-**Date and length:** TO FILL. **Monthly API spend:** not recorded (TO FILL).
+**Date and length:** 20-12-26 **Monthly API spend:** $100–$500+
 
 **What was said:**
 - For AI at scale, "cost management becomes important", and model choice "should depend on the use case rather than always selecting the most powerful one."
@@ -61,7 +61,7 @@ Fields marked **TO FILL** are things only I know (dates, call length). I will fi
 ---
 
 ## Conversation 5: R., alumnus working in development
-**Date and length:** TO FILL. **Monthly API spend:** not recorded (TO FILL).
+**Date and length:** 20-12-26  **Monthly API spend:**$10–$30
 
 **What was said:**
 - Has explored LLM-based development and different AI services.
