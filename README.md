@@ -23,16 +23,44 @@ Every generated report has a shareable URL and a dynamically generated social pr
 ---
 ## Screenshots
 
+### Pages
+
 | Landing page with plain-English intake and workload form | Report for a workload with large savings |
 |:---:|:---:|
-| ![Landing Page](docs/screenshots/landing-page.png) | ![Large Savings Report](docs/screenshots/large-savings-report.png) |
+| ![Landing Page](docs/screenshots/1-landing-form.png) | ![Large Savings Report](docs/screenshots/2-report-high-savings.png) |
 
 | Honest "already efficient" report | Report on a phone |
 |:---:|:---:|
-| ![Efficient Report](docs/screenshots/efficient-report.png) | ![Mobile Report](docs/screenshots/mobile-report.png) |
+| ![Efficient Report](docs/screenshots/3-report-already-efficient.png) | ![Mobile Report](docs/screenshots/4-report-mobile.png) |
 
-The generated share card for a report is a dynamic PNG served from
-`/r/<id>/opengraph-image`.
+The generated share card for a report is a dynamic PNG served from `/r/<id>/opengraph-image`.
+
+### Output from the deployed site
+
+A real report from https://trimline-zeta.vercel.app for a support chatbot on GPT-4o at 2,000,000 requests a month (screenshots taken on 2026-12-21).
+
+**Report summary:** spend today, optimised spend and annual savings, with the date prices were checked.
+
+![Report summary: $14,500/mo today, $732/mo optimised, $165,216 a year saved](docs/screenshots/live-1-report-summary.png)
+
+**Meterline call to action,** shown because savings are above $1,000/month. The 20% commit discount is modelled separately from the headline.
+
+![Meterline call to action with the modelled 20% commit discount](docs/screenshots/live-2-meterline-cta.png)
+
+**Where the savings come from:** each lever is applied in a fixed order, so nothing is counted twice.
+
+![Savings breakdown by lever: cheaper model, routing, caching, batch](docs/screenshots/live-3-savings-breakdown.png)
+
+**Line by line:** today's model, the recommendation, the reasoning, and the top options with their trade-offs.
+
+![Line-by-line recommendation with options and trade-offs](docs/screenshots/live-4-line-by-line.png)
+
+**Save this report:** share link and the lead form.
+
+![Save this report form with copy share link and email fields](docs/screenshots/live-5-save-report-form.png)
+
+---
+
 ## Product Overview
 
 Trimline addresses a common challenge in AI application development: choosing the right model while keeping API costs manageable.
@@ -64,7 +92,7 @@ Supports six LLM providers:
 - DeepSeek
 - Groq (open-weight models)
 
-The application provides 17 model options across different capability and pricing levels.
+The catalog contains 32 models across different capability and pricing levels.
 
 Users can configure multiple workload lines with:
 
@@ -191,27 +219,11 @@ Reports use stored snapshots so the shared figures remain consistent with the or
 | Validation | Zod |
 | Database | Supabase, PostgreSQL |
 | Cost Engine | TypeScript |
-| Charts | Recharts |
+| Charts | Custom-built (no chart library) |
 | Email | Resend |
 | Testing | Vitest |
 | Deployment | Vercel |
 | CI/CD | GitHub Actions |
-
----
-
-## Screenshots
-
-Add screenshots from the actual application in the repository's `docs/screenshots/` directory.
-
-| Landing Page | High-Savings Report |
-|---|---|
-| Workload input and AI intake | Cost comparison and optimization results |
-| Already-Efficient Report | Mobile Report |
-| Honest low-savings experience | Responsive report layout |
-
-The report's social preview image is dynamically generated through:
-
-`/r/<id>/opengraph-image`
 
 ---
 
@@ -256,9 +268,10 @@ Additional architectural details and trade-offs are documented in [ARCHITECTURE.
 ## Honest Implementation Status
 
 - The live plain-English intake uses Google Gemini 3.1 Flash-Lite.
+- An Anthropic (Claude Haiku) option for the intake is built and its response parsing is unit-tested, but it has not been run against the live Anthropic API because no API credit was purchased.
 - AI-generated workload data is validated before being accepted.
 - Two intake validation issues were discovered during live testing and fixed.
-- The application supports six LLM providers and 17 model options.
+- The application supports six LLM providers and 32 catalog models.
 - Pricing references are documented in `PRICING_SOURCES.md`.
 - Initial pricing verification was performed on December 16, 2026, with a further six-model spot-check on December 18, 2026.
 - Groq pricing and its batch/caching rules still require further verification.
@@ -323,7 +336,8 @@ Without environment variables, the application can run with its manual workload-
 | `NEXT_PUBLIC_BOOKING_URL` | Meterline call-booking URL |
 | `SUPABASE_URL` | Supabase project URL |
 | `SUPABASE_SERVICE_ROLE_KEY` | Server-side database access |
-| `GEMINI_API_KEY` | Google Gemini API access for AI intake |
+| `GEMINI_API_KEY` | Google Gemini API access for AI intake (used on the live site) |
+| `ANTHROPIC_API_KEY` | Optional alternative provider for AI intake (Claude Haiku). Built and unit-tested, not run live |
 | `INTAKE_PROVIDER` | Intake provider configuration, if supported by the deployment |
 | `INTAKE_MODEL` | Gemini intake model configuration |
 | `LLM_DAILY_CAP_USD` | Daily LLM spending limit, capped at $5 |
