@@ -1,78 +1,426 @@
-# Trimline: a free LLM cost optimizer
+# Trimline – LLM Cost Optimizer
 
-Trimline is a free web app by Meterline (a fictional company created for this assignment). A visitor describes their LLM workload, in a form or in plain English, and gets an instant cost breakdown: what they spend today, which cheaper models meet their quality bar, which pricing levers (caching, batch, routing) they are missing, and a shareable report with its own URL and link preview. It is for engineers and founders whose API bill has grown, and it doubles as a lead-generation asset for Meterline's committed-capacity business.
+**Spend less on LLM APIs. Choose smarter models. Keep the quality you need.**
 
-**Live demo:** https://trimline-zeta.vercel.app (deploy steps below) · **Demo video:** `<ADD YOUR VIDEO LINK HERE>`
+Trimline is a free LLM cost optimization web application built for Meterline, a fictional company created for this assignment.
+
+It helps developers, engineering teams and founders understand their LLM API expenses and identify opportunities to reduce costs without unnecessarily sacrificing output quality.
+
+Users can describe their AI workload through a structured form or plain English. Trimline generates a cost analysis showing current monthly spending, optimized spending, recommended models, potential savings and available pricing optimizations.
+
+Every generated report has a shareable URL and a dynamically generated social preview.
+
+---
+
+## Project Links
+
+| Resource | Link |
+|---|---|
+| Live Application | https://trimline-zeta.vercel.app |
+| GitHub Repository | https://github.com/Dharani-123-wq/trimline |
+| Demo Video | Add your YouTube demo link here |
+
+---
+
+## Product Overview
+
+Trimline addresses a common challenge in AI application development: choosing the right model while keeping API costs manageable.
+
+Different LLM providers offer different pricing structures, and selecting the most expensive model for every task can lead to unnecessary spending.
+
+Trimline analyzes workload requirements and identifies opportunities through:
+
+- Model downgrading based on quality requirements.
+- Task-based model routing.
+- Prompt caching.
+- Batch processing.
+- Separate committed-capacity savings estimates.
+
+The result is a transparent cost comparison with explanations behind each recommendation.
+
+---
+
+## Key Features
+
+### 1. Multi-Provider Workload Configuration
+
+Supports six LLM providers:
+
+- OpenAI
+- Anthropic
+- Google Gemini
+- Mistral
+- DeepSeek
+- Groq (open-weight models)
+
+The application provides 17 model options across different capability and pricing levels.
+
+Users can configure multiple workload lines with:
+
+- Provider and model selection.
+- Monthly request volume.
+- Average input and output tokens.
+- Task type.
+- Required quality level.
+- Repeated prompt prefix percentage.
+- Batch processing eligibility.
+
+Form data is persisted using browser local storage to prevent accidental loss during navigation or reloads.
+
+### 2. AI-Powered Plain-English Intake
+
+Users can describe their workload in everyday language instead of manually entering every field.
+
+**AI provider:** Google Gemini 3.1 Flash-Lite.
+
+The intake workflow:
+
+1. Accepts a natural-language workload description.
+2. Converts it into structured workload data.
+3. Validates the response using Zod schemas.
+4. Marks inferred values as AI guesses.
+5. Allows users to review and edit the generated information.
+6. Falls back to the manual form when validation fails or the AI service is unavailable.
+
+The AI assists with workload interpretation only. All cost calculations and optimization recommendations are performed by deterministic TypeScript logic.
+
+Prompt design, validation rules and live testing observations are documented in [PROMPTS.md](PROMPTS.md).
+
+### 3. Deterministic Cost Optimization Engine
+
+The optimization engine calculates estimated costs using published provider pricing.
+
+It applies optimization levers in a fixed sequence:
+
+1. Model downgrading.
+2. Task-based routing.
+3. Prompt caching.
+4. Batch processing.
+5. Meterline committed-capacity estimate.
+
+The calculations are deterministic, reproducible and independently testable.
+
+The engine avoids double-counting savings and presents the optimization results separately.
+
+Supporting documentation:
+
+- [MODEL_TIERS.md](MODEL_TIERS.md)
+- [PRICING_SOURCES.md](PRICING_SOURCES.md)
+
+### 4. Detailed Cost Analysis and Reports
+
+Each report presents:
+
+- Current estimated monthly spending.
+- Optimized monthly spending.
+- Estimated monthly savings.
+- Annualized savings.
+- Recommended models.
+- Alternative model options.
+- Explanation of recommendations.
+- Savings by optimization lever.
+- Separate committed-capacity estimates.
+
+The application also provides two different recommendation experiences:
+
+**High-savings workloads:** Displays the potential savings and Meterline committed-capacity call to action when estimated monthly savings exceed $1,000.
+
+**Already-efficient workloads:** Provides an honest message when estimated savings are below $50/month, with an option to receive price-drop updates.
+
+### 5. Lead Capture and Abuse Protection
+
+The application uses Supabase for persistent report and lead storage.
+
+Lead capture includes:
+
+- Email address.
+- Optional company information.
+- Optional role.
+- Monthly spending band.
+- Interest selection.
+
+Resend integration supports transactional email when the required environment variables are configured.
+
+Additional protections include:
+
+- Per-IP and per-email rate limits.
+- Honeypot validation.
+- Request-size limits.
+- Daily LLM spending protection.
+- A hard maximum daily LLM budget of $5.
+
+### 6. Shareable Reports
+
+Every generated report receives a unique public URL:
+
+`/r/<id>`
+
+Shared reports include:
+
+- Workload details.
+- Recommended models.
+- Estimated spending.
+- Savings breakdown.
+- Dynamic Open Graph image.
+- Twitter/X preview metadata.
+
+Personal lead information, including email and company details, is excluded from the public report.
+
+Reports use stored snapshots so the shared figures remain consistent with the original calculation.
+
+---
+
+## Technology Stack
+
+| Category | Technologies |
+|---|---|
+| Frontend | Next.js, React, TypeScript |
+| Styling | Tailwind CSS |
+| AI Intake | Google Gemini 3.1 Flash-Lite |
+| Validation | Zod |
+| Database | Supabase, PostgreSQL |
+| Cost Engine | TypeScript |
+| Charts | Recharts |
+| Email | Resend |
+| Testing | Vitest |
+| Deployment | Vercel |
+| CI/CD | GitHub Actions |
+
+---
 
 ## Screenshots
 
-| | |
+Add screenshots from the actual application in the repository's `docs/screenshots/` directory.
+
+| Landing Page | High-Savings Report |
 |---|---|
-| ![Landing page with plain-English intake and the workload form](docs/screenshots/1-landing-form.png) | ![Report for a workload with large savings](docs/screenshots/2-report-high-savings.png) |
-| ![Honest "already efficient" report](docs/screenshots/3-report-already-efficient.png) | ![Report on a phone](docs/screenshots/4-report-mobile.png) |
+| Workload input and AI intake | Cost comparison and optimization results |
+| Already-Efficient Report | Mobile Report |
+| Honest low-savings experience | Responsive report layout |
 
-The generated share card for the report above: it is a dynamic PNG served from `/r/<id>/opengraph-image`.
+The report's social preview image is dynamically generated through:
 
-## What's in it (all six MVP features)
+`/r/<id>/opengraph-image`
 
-1. **Workload input**: 6 providers (OpenAI, Anthropic, Google, Mistral, DeepSeek, open-weight on Groq), flagship / mid / small model each, multiple lines per workload, all required fields, state persisted in `localStorage`.
-2. **Plain-English intake**: Claude Haiku via a forced tool call, validated with Zod, inferred values tagged "AI guess", user reviews before anything is calculated, full manual fallback. Prompts in [PROMPTS.md](PROMPTS.md).
-3. **Cost engine**: deterministic TypeScript. Downgrade, routing, caching, batch, Meterline commit, applied in a fixed order so nothing is double-counted. [MODEL_TIERS.md](MODEL_TIERS.md), [PRICING_SOURCES.md](PRICING_SOURCES.md).
-4. **Results page**: headline numbers, per-line breakdown, top-three options, lever chart, Meterline CTA above $1,000/month, honest "already efficient" state with a price-drop signup.
-5. **Lead capture and abuse protection**: Supabase, Resend, per-IP and per-email rate limits, honeypot, size limits, a hard daily LLM cap clamped to $5.
-6. **Shareable URL**: `/r/<id>`, no email or company on it, dynamic Open Graph image with the savings figure, Twitter/X card tags, `noindex`.
+---
 
-## Quick start
+## Architecture and Engineering Decisions
 
-Requires Node 20+.
+### 1. AI interprets; code calculates
+
+The LLM converts natural-language descriptions into structured workload data.
+
+It does not calculate costs or determine final savings.
+
+This separation improves reliability, reproducibility and testability.
+
+### 2. Report snapshots
+
+Reports store their original workload inputs and calculated results.
+
+This ensures that a previously shared report continues to display the same figures rather than changing unexpectedly when pricing data is updated.
+
+### 3. Conservative model recommendations
+
+Model recommendations are based on task requirements, quality tiers and published pricing assumptions.
+
+The engine avoids making recommendations solely because a model is cheaper.
+
+### 4. Transparent committed-capacity estimates
+
+Meterline's assumed 20% committed-capacity discount is displayed separately from the main optimization savings.
+
+This prevents a commercial assumption from inflating the headline savings calculation.
+
+### 5. Server-side integrations
+
+Database access, AI API requests and email operations are handled server-side.
+
+Sensitive credentials are not exposed through client-side code.
+
+Additional architectural details and trade-offs are documented in [ARCHITECTURE.md](ARCHITECTURE.md).
+
+---
+
+## Honest Implementation Status
+
+- The live plain-English intake uses Google Gemini 3.1 Flash-Lite.
+- AI-generated workload data is validated before being accepted.
+- Two intake validation issues were discovered during live testing and fixed.
+- The application supports six LLM providers and 17 model options.
+- Pricing references are documented in `PRICING_SOURCES.md`.
+- Initial pricing verification was performed on December 16, 2026, with a further six-model spot-check on December 18, 2026.
+- Groq pricing and its batch/caching rules still require further verification.
+- The cost engine models price and class-level quality tiers. It does not independently model latency, rate limits, data residency or compliance.
+- Lead information is saved through Supabase.
+- Transactional email depends on Resend configuration.
+- AI intake has rate limits and a daily spending cap.
+- The application provides a manual workload-entry fallback when AI intake is unavailable.
+
+---
+
+## Getting Started
+
+### Prerequisites
+
+- Node.js 20 or later.
+- npm.
+- A Google Gemini API key for AI-powered intake (optional for manual mode).
+
+### Installation
+
+Clone the repository:
+
+```bash
+git clone https://github.com/Dharani-123-wq/trimline.git
+cd trimline
+```
+
+Install dependencies:
 
 ```bash
 npm install
-cp .env.example .env.local   # all variables are optional for local use
-npm run dev                  # http://localhost:3000
 ```
 
-With no environment variables the app runs fully: reports are kept in memory, AI intake shows its manual-form fallback, and no email is sent. Add keys to turn each piece on.
+Create the environment file:
+
+```bash
+cp .env.example .env.local
+```
+
+Start the development server:
+
+```bash
+npm run dev
+```
+
+Open:
+
+```text
+http://localhost:3000
+```
+
+Without environment variables, the application can run with its manual workload-entry fallback and development storage configuration.
+
+---
+
+## Environment Variables
 
 | Variable | Purpose |
 |---|---|
-| `NEXT_PUBLIC_SITE_URL` | Absolute URL used in share links, OG tags and emails |
-| `NEXT_PUBLIC_BOOKING_URL` | Calendar link for the Meterline call CTA (falls back to a mailto) |
-| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Storage, rate limits, spend cap. Server-only. Run `supabase/schema.sql` once |
-| `ANTHROPIC_API_KEY`, `INTAKE_MODEL` | AI intake (server-only). Default model `claude-haiku-5-5` |
-| `LLM_DAILY_CAP_USD` | Daily LLM spend cap, default 2, clamped to 5 in code |
-| `INTAKE_ENABLED` | `false` switches AI intake off |
-| `RESEND_API_KEY`, `EMAIL_FROM` | Transactional email |
-| `RATE_LIMIT_SALT` | Salt for hashing IPs before they are stored |
+| `NEXT_PUBLIC_SITE_URL` | Absolute application URL used for reports and social previews |
+| `NEXT_PUBLIC_BOOKING_URL` | Meterline call-booking URL |
+| `SUPABASE_URL` | Supabase project URL |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server-side database access |
+| `GEMINI_API_KEY` | Google Gemini API access for AI intake |
+| `INTAKE_PROVIDER` | Intake provider configuration, if supported by the deployment |
+| `INTAKE_MODEL` | Gemini intake model configuration |
+| `LLM_DAILY_CAP_USD` | Daily LLM spending limit, capped at $5 |
+| `INTAKE_ENABLED` | Enables or disables AI intake |
+| `RESEND_API_KEY` | Transactional email integration |
+| `EMAIL_FROM` | Sender email address |
+| `RATE_LIMIT_SALT` | Salt used when hashing IP addresses |
 
-No secret is in the repo or the client bundle; the only `NEXT_PUBLIC_` variables are the site URL and booking link.
+All secret environment variables must remain server-side.
 
-### Deploy (Vercel)
+The `.env.example` file contains placeholders rather than real credentials.
 
-1. Create a Supabase project and run `supabase/schema.sql` in the SQL editor.
-2. Push this repo to GitHub, import it in Vercel, and set the variables above (production).
-3. Set `NEXT_PUBLIC_SITE_URL` to the deployed URL and redeploy so share links and OG tags are absolute.
-4. Verify a sending domain in Resend and set `EMAIL_FROM`.
+---
 
-### Checks
+## Database Setup
+
+1. Create a Supabase project.
+2. Open the Supabase SQL editor.
+3. Execute:
+
+```text
+supabase/schema.sql
+```
+
+4. Configure `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`.
+5. Redeploy the application if using Vercel.
+
+---
+
+## Testing and Quality Checks
+
+Run the project's validation commands:
 
 ```bash
-npm run check   # lint + type-check + tests (what CI runs)
+npm run check
+```
+
+This runs the configured linting, type-checking and automated tests.
+
+Build the production application:
+
+```bash
 npm run build
 ```
 
-Lighthouse (mobile, default throttling) on a local production build: home page Performance 97 / Accessibility 100 / Best Practices 96; report page 94 / 100 / 96. Re-run on the deployed URL before submitting; numbers there will differ.
+The project documentation records a test suite of 54 tests across four test files:
 
-## Decisions (5 trade-offs)
+- Cost engine.
+- Model catalogue.
+- AI-output validation.
+- API guards.
 
-1. **AI only drafts the form; the maths is code.** The LLM can mis-guess a volume but cannot put a wrong dollar figure on the page, and every number is reproducible and testable. The cost is that intake can't explain *why* a model fits; the reasons are templated.
-2. **Report snapshots, not recompute-on-view.** A shared link keeps showing the figure it was shared with, and the OG card always matches the page. The cost is that a stale report doesn't reflect price changes; the schema stores the inputs so a future re-run job can.
-3. **Conservative recommendations.** Preview and older-generation models are never recommended, DeepSeek peak pricing is blended in, routing pays for its own classifier, and Mistral is modelled with no batch discount because none is published. This understates some savings on purpose: a tool that over-claims loses the trust it needs for the Meterline call.
-4. **Headline numbers exclude Meterline's 20% commit.** It would make the number bigger, but it is an assumption and a sales pitch. It is shown separately, and a large one only appears when total savings pass $1,000/month.
-5. **Plain `fetch` to Supabase and Anthropic instead of SDKs, and Postgres for rate limiting.** Smaller bundle, fewer dependencies, one datastore to run, and atomic counters in SQL. The cost is a hot row at very high volume, listed in ARCHITECTURE.md with the fix.
+See [TESTS.md](TESTS.md) for test coverage and test cases.
 
-## Documentation map
+### Lighthouse
 
-[ARCHITECTURE.md](ARCHITECTURE.md) · [BUILD_LOG.md](BUILD_LOG.md) · [RETRO.md](RETRO.md) · [TESTS.md](TESTS.md) · [PRICING_SOURCES.md](PRICING_SOURCES.md) · [MODEL_TIERS.md](MODEL_TIERS.md) · [PROMPTS.md](PROMPTS.md) · [GTM.md](GTM.md) · [UNIT_ECONOMICS.md](UNIT_ECONOMICS.md) · [CUSTOMER_CONVERSATIONS.md](CUSTOMER_CONVERSATIONS.md) · [LANDING_COPY.md](LANDING_COPY.md) · [METRICS.md](METRICS.md)
+The recorded Lighthouse results were measured on a local production build, not on the deployed website.
 
-*Meterline is a fictional company created for this assignment.*
+| Page | Performance | Accessibility | Best Practices |
+|---|---:|---:|---:|
+| Home | 97 | 100 | 96 |
+| Report | 94 | 100 | 96 |
+
+Actual results may vary depending on the browser, network conditions and deployment environment.
+
+---
+
+## Documentation
+
+The repository includes the following supporting documents:
+
+| Document | Description |
+|---|---|
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Application architecture and technical decisions |
+| [BUILD_LOG.md](BUILD_LOG.md) | Six-day development record |
+| [RETRO.md](RETRO.md) | Project reflection and lessons learned |
+| [TESTS.md](TESTS.md) | Automated testing and validation |
+| [PRICING_SOURCES.md](PRICING_SOURCES.md) | Provider pricing references |
+| [MODEL_TIERS.md](MODEL_TIERS.md) | Model quality-tier assumptions |
+| [PROMPTS.md](PROMPTS.md) | AI intake prompts and validation findings |
+| [GTM.md](GTM.md) | Go-to-market strategy |
+| [UNIT_ECONOMICS.md](UNIT_ECONOMICS.md) | Business model and economic assumptions |
+| [CUSTOMER_CONVERSATIONS.md](CUSTOMER_CONVERSATIONS.md) | Customer discovery notes and findings |
+| [LANDING_COPY.md](LANDING_COPY.md) | Landing-page content |
+| [METRICS.md](METRICS.md) | Product metrics and measurement |
+| [docs/OUTREACH_DRAFTS.md](docs/OUTREACH_DRAFTS.md) | Customer outreach templates |
+
+---
+
+## Future Improvements
+
+Potential future enhancements include:
+
+- Automated provider pricing updates.
+- CSV-based API usage imports.
+- Historical spending analysis.
+- Price-drop alerts.
+- Live prompt quality comparisons.
+- Additional provider integrations.
+- Advanced usage analytics.
+- Embedded cost estimation widgets.
+
+---
+
+## Assignment Context
+
+Trimline was developed as part of a six-day product-building assignment.
+
+**Meterline is a fictional company created for this assignment.**
+
+The application demonstrates LLM cost estimation, deterministic optimization, AI-assisted workload intake, report generation, backend integrations and product-oriented engineering decisions.
