@@ -16,7 +16,7 @@ The generated share card for the report above: it is a dynamic PNG served from `
 ## What's in it (all six MVP features)
 
 1. **Workload input**: 6 providers (OpenAI, Anthropic, Google, Mistral, DeepSeek, open-weight on Groq), flagship / mid / small model each, multiple lines per workload, all required fields, state persisted in `localStorage`.
-2. **Plain-English intake**: Claude Haiku via a forced tool call (or Gemini 3.1 Flash-Lite in JSON mode if you only have a free Google key), validated with Zod, inferred values tagged "AI guess", user reviews before anything is calculated, full manual fallback. Prompts in [PROMPTS.md](PROMPTS.md).
+2. **Plain-English intake**: Claude Haiku via a forced tool call, validated with Zod, inferred values tagged "AI guess", user reviews before anything is calculated, full manual fallback. Prompts in [PROMPTS.md](PROMPTS.md).
 3. **Cost engine**: deterministic TypeScript. Downgrade, routing, caching, batch, Meterline commit, applied in a fixed order so nothing is double-counted. [MODEL_TIERS.md](MODEL_TIERS.md), [PRICING_SOURCES.md](PRICING_SOURCES.md).
 4. **Results page**: headline numbers, per-line breakdown, top-three options, lever chart, Meterline CTA above $1,000/month, honest "already efficient" state with a price-drop signup.
 5. **Lead capture and abuse protection**: Supabase, Resend, per-IP and per-email rate limits, honeypot, size limits, a hard daily LLM cap clamped to $5.
@@ -39,7 +39,7 @@ With no environment variables the app runs fully: reports are kept in memory, AI
 | `NEXT_PUBLIC_SITE_URL` | Absolute URL used in share links, OG tags and emails |
 | `NEXT_PUBLIC_BOOKING_URL` | Calendar link for the Meterline call CTA (falls back to a mailto) |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Storage, rate limits, spend cap. Server-only. Run `supabase/schema.sql` once |
-| `ANTHROPIC_API_KEY` or `GEMINI_API_KEY`, `INTAKE_PROVIDER`, `INTAKE_MODEL` | AI intake (server-only). Set one key. Default models: `claude-haiku-5-5` (Anthropic), `gemini-3.1-flash-lite` (Gemini, has a free tier). If both keys exist Anthropic is used unless `INTAKE_PROVIDER=gemini` |
+| `ANTHROPIC_API_KEY`, `INTAKE_MODEL` | AI intake (server-only). Default model `claude-haiku-5-5` |
 | `LLM_DAILY_CAP_USD` | Daily LLM spend cap, default 2, clamped to 5 in code |
 | `INTAKE_ENABLED` | `false` switches AI intake off |
 | `RESEND_API_KEY`, `EMAIL_FROM` | Transactional email |
