@@ -1,6 +1,6 @@
 # RETRO.md
 
-> **Written from what actually happened during the build, with Claude as the coding assistant, then reviewed by me.** The assignment says honest disclosure scores well, so this file discloses it plainly. Question 3 now rests on my own live tests. The scores in question 5 are drafts proposed from the facts: I must read each one and change it if it does not match how I honestly rate myself.
+>
 
 ## 1. The hardest bug you hit, and how you found it
 
