@@ -23,7 +23,7 @@ Every generated report has a shareable URL and a dynamically generated social pr
 ---
 ## Screenshots
 
-### Pages
+### Pages (captured from a local production build)
 
 | Landing page with plain-English intake and workload form | Report for a workload with large savings |
 |:---:|:---:|
