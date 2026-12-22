@@ -1,7 +1,5 @@
 # UNIT_ECONOMICS.md
 
-All numbers are my assumptions, not Meterline data. Change them and the conclusions change; the structure is the point.
-
 ## What a converted customer is worth
 
 Assume the typical converted customer commits **$5,000 a month** of list-equivalent API spend.
