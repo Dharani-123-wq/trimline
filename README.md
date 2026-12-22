@@ -21,7 +21,18 @@ Every generated report has a shareable URL and a dynamically generated social pr
 | Demo Video | Add your YouTube demo link here |
 
 ---
+## Screenshots
 
+| Landing page with plain-English intake and workload form | Report for a workload with large savings |
+|:---:|:---:|
+| ![Landing Page](docs/screenshots/landing-page.png) | ![Large Savings Report](docs/screenshots/large-savings-report.png) |
+
+| Honest "already efficient" report | Report on a phone |
+|:---:|:---:|
+| ![Efficient Report](docs/screenshots/efficient-report.png) | ![Mobile Report](docs/screenshots/mobile-report.png) |
+
+The generated share card for a report is a dynamic PNG served from
+`/r/<id>/opengraph-image`.
 ## Product Overview
 
 Trimline addresses a common challenge in AI application development: choosing the right model while keeping API costs manageable.
