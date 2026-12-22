@@ -18,7 +18,7 @@ Every generated report has a shareable URL and a dynamically generated social pr
 |---|---|
 | Live Application | https://trimline-zeta.vercel.app |
 | GitHub Repository | https://github.com/Dharani-123-wq/trimline |
-| Demo Video | Add your YouTube demo link here |
+| Demo Video | https://drive.google.com/file/d/1eqhXgoXU7lKo4Vdt-m3_4o-lAGv7sdbO/view |
 
 ---
 ## Screenshots
